@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ultimate Bilingual Trainer</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        /* Custom Animations */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 64, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(255, 64, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 64, 129, 0); }
+        }
+        .animate-pulse-ring { animation: pulse-ring 2s infinite; }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.37.0"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+    // --- DATA & CONSTANTS ---
+
+    const GameMode = {
+        RU_TO_EN: 'RU_TO_EN',
+        EN_TO_RU: 'EN_TO_RU',
+        PHONICS: 'PHONICS',
+        LOGIC: 'LOGIC',
+        EMOJI: 'EMOJI',
+        WHO_IS_IT: 'WHO_IS_IT',
+        ACTION_MASTER: 'ACTION_MASTER',
+        SENTENCE_BUILDER: 'SENTENCE_BUILDER',
+        MIXED: 'MIXED'
+    };
+
+    const THEME = {
+        bg: 'bg-[#050505]',
+        card: 'bg-[#111111]',
+        border: 'border-[#222222]',
+        primary: 'text-[#00e5ff]',
+        accent: 'text-[#ff4081]',
+        score: 'text-[#ffeb3b]',
+        success: 'text-green-500',
+        error: 'text-red-500'
+    };
+
+    // --- ORIGINAL VOCABULARY SETS ---
+    const ORIGINAL_SENTENCES = [
+        { en: 'A rabbit can run fast', ru: 'Кролик может бегать быстро', e: '🐇⚡️' },
+        { en: 'A monkey can climb high', ru: 'Обезьяна может лазать высоко', e: '🐒⬆️' },
+        { en: 'A fish can swim very well', ru: 'Рыба может плавать очень хорошо', e: '🐟👍👍' },
+        { en: 'I have got a brush here', ru: 'У меня здесь есть щетка', e: '📍🖌' },
+        { en: 'The mouse is there', ru: 'Мышь там', e: '🐭👉' },
+        { en: 'The teacher can sing well', ru: 'Учитель умеет хорошо петь', e: '👩‍🏫👍' },
+        { en: 'Shut the bath now', ru: 'Закрой ванну сейчас', e: '🚿⏰' },
+        { en: 'Let us play together', ru: 'Давай поиграем вместе', e: '🤝' },
+        { en: 'A parrot can talk well', ru: 'Попугай умеет хорошо говорить', e: '🦜👍' },
+        { en: 'The snake is very thin', ru: 'Змея очень тонкая', e: '🐍🔥' }
+    ];
+
+    const PHONICS_DATA = [
+        { en: 'teacher', ru: 'учитель', sound: 'CH' }, 
+        { en: 'teeth', ru: 'зубы', sound: 'TH' },
+        { en: 'dish', ru: 'тарелка', sound: 'SH' }, 
+        { en: 'chair', ru: 'стул', sound: 'CH' },
+        { en: 'thick', ru: 'толстый', sound: 'TH' },
+        { en: 'brush', ru: 'щетка', sound: 'SH' }
+    ];
+
+    const EMOJI_DATA = [
+        { en: 'fast', ru: 'быстро', e: '⚡️' }, 
+        { en: 'high', ru: 'высоко', e: '⬆️' },
+        { en: 'together', ru: 'вместе', e: '🤝' }, 
+        { en: 'again', ru: 'снова', e: '🔁' }
+    ];
+
+    const LOGIC_DATA = [
+        {en: 'A fish can run fast', ru: 'Рыба умеет быстро бегать', ok: '❌'},
+        {en: 'A bird can fly high', ru: 'Птица умеет летать высоко', ok: '✅'},
+        {en: 'A snake can walk', ru: 'Змея умеет ходить', ok: '❌'},
+        {en: 'A monkey can climb', ru: 'Обезьяна умеет лазать', ok: '✅'}
+    ];
+
+    const LISTENING_DATA = [
+        { subject: 'Rabbit', action: 'Run', question: 'Who can run fast?', source: 'A rabbit can run fast' },
+        { subject: 'Monkey', action: 'Climb', question: 'Who can climb high?', source: 'A monkey can climb high' },
+        { subject: 'Fish', action: 'Swim', question: 'Who can swim very well?', source: 'A fish can swim very well' },
+        { subject: 'Teacher', action: 'Sing', question: 'Who can sing well?', source: 'The teacher can sing well' },
+        { subject: 'Parrot', action: 'Talk', question: 'Who can talk well?', source: 'A parrot can talk well' },
+        { subject: 'Snake', action: 'None', question: 'Who is very thin?', source: 'The snake is very thin' }, 
+        { subject: 'Mouse', action: 'None', question: 'Who is there?', source: 'The mouse is there' }
+    ];
+
+    // --- STRICT SENTENCE BUILDER DATA ---
+    // Grammar: To Be, Have Got, Can
+    // Vocab: Strictly from the provided list
+    const BUILDER_DATA = [
+        // CAN (+)
+        { s: "A bird can fly high", e: "🐦⬆️" },
+        { s: "A frog can jump", e: "🐸🆙" },
+        { s: "We can play together", e: "🤝" },
+        { s: "A fish can swim fast", e: "🐟⚡️" },
+        { s: "I can ride a skateboard", e: "🛹" },
+        { s: "The teacher can draw", e: "👩‍🏫🎨" },
+        { s: "A parrot can talk", e: "🦜💬" },
+        { s: "They can act funny", e: "🎭😂" },
+        { s: "You can wash a dish", e: "🍽️🧼" },
+        
+        // CAN (-)
+        { s: "A pig cannot fly", e: "🐷✈️❌" },
+        { s: "I cannot drive a car", e: "🚗❌" },
+        { s: "The snake cannot walk", e: "🐍❌" },
+        { s: "She cannot fix the chair", e: "🪑❌" },
+        { s: "A bear cannot read", e: "🐻📖❌" },
+        { s: "He cannot catch a ball", e: "⚾❌" },
+
+        // CAN (?) + Short
+        { s: "Can a duck swim", e: "🦆❓" },
+        { s: "Can you dive", e: "🏊❓" },
+        { s: "Yes I can", e: "✅" },
+        { s: "No it cannot", e: "❌" },
+        { s: "Can we listen now", e: "👂❓" },
+        { s: "Can she cook well", e: "👩‍🍳❓" },
+
+        // HAVE GOT (+)
+        { s: "I have got a big cup", e: "☕️" },
+        { s: "She has got a cute cat", e: "🐱" },
+        { s: "The wolf has got teeth", e: "🐺🦷" },
+        { s: "We have got lunch here", e: "🍱📍" },
+        { s: "He has got a thin brush", e: "🖌️" },
+        { s: "I have got a thumb", e: "👍" },
+        { s: "My sister has got a rat", e: "🐀" },
+
+        // HAVE GOT (-)
+        { s: "I have not got a dog", e: "🐶❌" },
+        { s: "It has not got a tail", e: "❌" },
+        { s: "They have not got a path", e: "🛣️❌" },
+        { s: "We have not got music", e: "🎵❌" },
+
+        // HAVE GOT (?) + Short
+        { s: "Have you got a pen", e: "🖊️❓" },
+        { s: "Has she got a brother", e: "👦❓" },
+        { s: "Yes I have", e: "✅" },
+        { s: "No she has not", e: "❌" },
+        { s: "Have we got lunch", e: "🥪❓" },
+
+        // TO BE (+)
+        { s: "The sun is hot", e: "☀️🔥" },
+        { s: "I am a teacher", e: "👩‍🏫" },
+        { s: "The rat is very funny", e: "🐀😂" },
+        { s: "My teeth are white", e: "🦷✨" },
+        { s: "It is a thick book", e: "📚" },
+        { s: "We are friends", e: "👯‍♂️" },
+        { s: "The bath is clean", e: "🛁✨" },
+        { s: "The elephant is big", e: "🐘" },
+        { s: "My mom is nice", e: "👩❤️" },
+
+        // TO BE (-)
+        { s: "The fox is not slow", e: "🦊💨" },
+        { s: "I am not sad", e: "😊" },
+        { s: "They are not here", e: "📍❌" },
+        { s: "It is not a bath", e: "🛁❌" },
+        { s: "The thing is not fun", e: "😐" },
+
+        // TO BE (?) + Short
+        { s: "Is it a bear", e: "🐻❓" },
+        { s: "Are you happy", e: "😃❓" },
+        { s: "Is the elephant big", e: "🐘❓" },
+        { s: "Yes I am", e: "✅" },
+        { s: "No it is not", e: "❌" },
+        { s: "Are they together", e: "🤝❓" },
+        { s: "Is he your dad", e: "👨❓" }
+    ];
+
+    // --- HELPER FUNCTIONS ---
+
+    const getDistractors = (correct, all, count = 3) => {
+        const others = all.filter(x => x !== correct);
+        return others.sort(() => 0.5 - Math.random()).slice(0, count);
+    };
+
+    const generateQuestions = (mode) => {
+        const questions = [];
+
+        if (mode === GameMode.RU_TO_EN || mode === GameMode.MIXED) {
+            ORIGINAL_SENTENCES.forEach((item, idx) => {
+                questions.push({
+                    id: `ru-en-${idx}`, type: GameMode.RU_TO_EN,
+                    textToSpeak: item.ru, speakLang: 'ru-RU',
+                    correctAnswer: item.en,
+                    options: [...getDistractors(item.en, ORIGINAL_SENTENCES.map(s => s.en)), item.en].sort(() => Math.random() - 0.5),
+                    feedbackEmoji: item.e, instruction: 'Select the English translation', interactionType: 'choice'
+                });
+            });
+        }
+        
+        if (mode === GameMode.EN_TO_RU || mode === GameMode.MIXED) {
+            ORIGINAL_SENTENCES.forEach((item, idx) => {
+                questions.push({
+                    id: `en-ru-${idx}`, type: GameMode.EN_TO_RU,
+                    textToSpeak: item.en, speakLang: 'en-US',
+                    correctAnswer: item.ru,
+                    options: [...getDistractors(item.ru, ORIGINAL_SENTENCES.map(s => s.ru)), item.ru].sort(() => Math.random() - 0.5),
+                    feedbackEmoji: item.e, instruction: 'Выберите перевод', interactionType: 'choice'
+                });
+            });
+        }
+
+        if (mode === GameMode.PHONICS || mode === GameMode.MIXED) {
+            PHONICS_DATA.forEach((item, idx) => {
+                questions.push({
+                    id: `phonics-${idx}`, type: GameMode.PHONICS,
+                    textToSpeak: item.en, speakLang: 'en-US',
+                    correctAnswer: item.sound,
+                    options: ['CH', 'SH', 'TH'],
+                    feedbackEmoji: '👂', instruction: 'Which sound do you hear?', interactionType: 'choice'
+                });
+            });
+        }
+
+        if (mode === GameMode.LOGIC || mode === GameMode.MIXED) {
+            LOGIC_DATA.forEach((item, idx) => {
+                questions.push({
+                    id: `logic-${idx}`, type: GameMode.LOGIC,
+                    textToSpeak: item.en, speakLang: 'en-US',
+                    correctAnswer: item.ok,
+                    options: ['✅', '❌'],
+                    feedbackEmoji: item.ok === '✅' ? '👍' : '👎', instruction: 'True or False?', interactionType: 'choice'
+                });
+            });
+        }
+
+        if (mode === GameMode.WHO_IS_IT || mode === GameMode.MIXED) {
+            const subjects = LISTENING_DATA.map(d => d.subject);
+            LISTENING_DATA.forEach((item, idx) => {
+                questions.push({
+                    id: `who-${idx}`, type: GameMode.WHO_IS_IT,
+                    textToSpeak: item.question, speakLang: 'en-US',
+                    correctAnswer: item.subject,
+                    options: [...getDistractors(item.subject, subjects, 3), item.subject].sort(() => Math.random() - 0.5),
+                    feedbackEmoji: '🕵️', instruction: 'Who is it?', interactionType: 'choice'
+                });
+            });
+        }
+
+        if (mode === GameMode.ACTION_MASTER || mode === GameMode.MIXED) {
+            const actions = LISTENING_DATA.filter(d => d.action !== 'None').map(d => d.action);
+            LISTENING_DATA.filter(d => d.action !== 'None').forEach((item, idx) => {
+                questions.push({
+                    id: `act-${idx}`, type: GameMode.ACTION_MASTER,
+                    textToSpeak: item.source, speakLang: 'en-US',
+                    correctAnswer: item.action,
+                    options: [...getDistractors(item.action, actions, 3), item.action].sort(() => Math.random() - 0.5),
+                    feedbackEmoji: '🎬', instruction: 'What is the action?', interactionType: 'choice'
+                });
+            });
+        }
+
+        if (mode === GameMode.SENTENCE_BUILDER) {
+            BUILDER_DATA.forEach((item, idx) => {
+                const words = item.s.split(' ');
+                questions.push({
+                    id: `build-${idx}`, type: GameMode.SENTENCE_BUILDER,
+                    textToSpeak: item.s, speakLang: 'en-US',
+                    correctAnswer: item.s,
+                    options: words.sort(() => Math.random() - 0.5),
+                    feedbackEmoji: item.e, instruction: 'Listen and build', interactionType: 'order'
+                });
+            });
+        }
+
+        if (mode === GameMode.EMOJI || mode === GameMode.MIXED) {
+             EMOJI_DATA.forEach((item, idx) => {
+                questions.push({
+                    id: `emoji-${idx}`, type: GameMode.EMOJI,
+                    textToSpeak: item.en, speakLang: 'en-US',
+                    correctAnswer: item.e,
+                    options: [...getDistractors(item.e, EMOJI_DATA.map(s => s.e)), item.e].sort(() => Math.random() - 0.5),
+                    feedbackEmoji: item.e, instruction: 'Match the emoji', interactionType: 'choice'
+                });
+            });
+        }
+
+        // Return shuffled subset
+        return questions.sort(() => Math.random() - 0.5).slice(0, 10);
+    };
+
+
+    // --- COMPONENTS ---
+
+    const Button = ({ children, onClick, variant = 'primary', className = '', disabled = false }) => {
+        const base = "relative overflow-hidden font-bold py-4 px-6 rounded-xl transition-all duration-200 transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed w-full";
+        const styles = {
+            primary: "bg-[#252525] text-white border-2 border-[#444] hover:bg-[#333] hover:border-[#ffeb3b]",
+            secondary: "bg-gray-800 text-gray-200 border border-gray-700 hover:bg-gray-700",
+            success: "bg-green-900/40 text-green-200 border border-green-700",
+            danger: "bg-red-900/40 text-red-200 border border-red-700"
+        };
+        return (
+            <button onClick={onClick} className={`${base} ${styles[variant]} ${className}`} disabled={disabled}>
+                {children}
+            </button>
+        );
+    };
+
+    const App = () => {
+        const [gameState, setGameState] = React.useState({
+            questions: [],
+            currentIdx: 0,
+            score: 0,
+            streak: 0,
+            isPlaying: false,
+            lastFeedback: null, // 'correct' | 'wrong'
+        });
+        const [isSpeaking, setIsSpeaking] = React.useState(false);
+        const [builtIndices, setBuiltIndices] = React.useState([]);
+
+        const synth = React.useRef(window.speechSynthesis);
+
+        const speakText = React.useCallback((text, lang) => {
+            synth.current.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = lang;
+            u.rate = 0.85; // slightly slower for clarity
+            u.onstart = () => setIsSpeaking(true);
+            u.onend = () => setIsSpeaking(false);
+            u.onerror = () => setIsSpeaking(false);
+            synth.current.speak(u);
+        }, []);
+
+        const startGame = (mode) => {
+            const qs = generateQuestions(mode);
+            setGameState({
+                questions: qs,
+                currentIdx: 0,
+                score: 0,
+                streak: 0,
+                isPlaying: true,
+                lastFeedback: null
+            });
+            setBuiltIndices([]);
+            if (qs.length > 0) {
+                setTimeout(() => speakText(qs[0].textToSpeak, qs[0].speakLang), 500);
+            }
+        };
+
+        const handleCorrect = () => {
+            setGameState(prev => ({
+                ...prev,
+                score: prev.score + (10 + prev.streak * 5),
+                streak: prev.streak + 1,
+                lastFeedback: 'correct'
+            }));
+
+            setTimeout(() => {
+                setGameState(prev => {
+                    const nextIdx = prev.currentIdx + 1;
+                    if (nextIdx >= prev.questions.length) {
+                        // Restart or Loop (Simple Loop for single file)
+                        const newQs = prev.questions.sort(() => Math.random() - 0.5);
+                        setTimeout(() => speakText(newQs[0].textToSpeak, newQs[0].speakLang), 500);
+                        return { ...prev, currentIdx: 0, lastFeedback: null, questions: newQs };
+                    }
+                    const nextQ = prev.questions[nextIdx];
+                    speakText(nextQ.textToSpeak, nextQ.speakLang);
+                    return { ...prev, currentIdx: nextIdx, lastFeedback: null };
+                });
+                setBuiltIndices([]);
+            }, 1200);
+        };
+
+        const handleWrong = (q) => {
+            setGameState(prev => ({ ...prev, streak: 0, lastFeedback: 'wrong' }));
+            setTimeout(() => {
+                setGameState(prev => ({ ...prev, lastFeedback: null }));
+                setBuiltIndices([]);
+            }, 1000);
+            speakText(q.textToSpeak, q.speakLang);
+        };
+
+        const handleAnswer = (val) => {
+            if (gameState.lastFeedback) return;
+            const q = gameState.questions[gameState.currentIdx];
+            if (val === q.correctAnswer) handleCorrect();
+            else handleWrong(q);
+        };
+
+        const handleBuilder = (idx) => {
+            if (gameState.lastFeedback) return;
+            const newIndices = [...builtIndices, idx];
+            setBuiltIndices(newIndices);
+            
+            const q = gameState.questions[gameState.currentIdx];
+            // Check length
+            if (newIndices.length === q.options.length) {
+                const sentence = newIndices.map(i => q.options[i]).join(' ');
+                if (sentence === q.correctAnswer) handleCorrect();
+                else handleWrong(q);
+            }
+        };
+
+        // --- RENDERERS ---
+
+        const renderMenu = () => (
+            <div className="flex flex-col gap-4 w-full max-w-md mx-auto pb-10">
+                <div className="text-center mb-6">
+                    <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 mb-2">
+                        BILINGUAL<br/>TRAINER
+                    </h1>
+                    <p className="text-gray-400 text-sm">ULTIMATE EDITION</p>
+                </div>
+
+                <Button onClick={() => startGame(GameMode.MIXED)} className="bg-gradient-to-r from-purple-900 to-indigo-900 border-none shadow-lg shadow-purple-900/20 py-6 text-xl">
+                    🎲 MIXED CHALLENGE
+                </Button>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <Button onClick={() => startGame(GameMode.RU_TO_EN)}>🇷🇺 🔊 ➔ 🇺🇸</Button>
+                    <Button onClick={() => startGame(GameMode.EN_TO_RU)}>🇺🇸 🔊 ➔ 🇷🇺</Button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <Button onClick={() => startGame(GameMode.PHONICS)}>👂 Sound</Button>
+                    <Button onClick={() => startGame(GameMode.LOGIC)}>🧠 Logic</Button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <Button onClick={() => startGame(GameMode.WHO_IS_IT)} variant="secondary" className="border-cyan-800/50 text-cyan-100">
+                        🕵️ Who?
+                    </Button>
+                    <Button onClick={() => startGame(GameMode.ACTION_MASTER)} variant="secondary" className="border-pink-800/50 text-pink-100">
+                        🎬 Action
+                    </Button>
+                </div>
+
+                <Button onClick={() => startGame(GameMode.SENTENCE_BUILDER)} className="border-green-800 bg-green-900/10 text-green-100">
+                    🏗️ Sentence Builder
+                </Button>
+            </div>
+        );
+
+        const renderGame = () => {
+            const q = gameState.questions[gameState.currentIdx];
+            if (!q) return <div>Loading...</div>;
+
+            const isCorrect = gameState.lastFeedback === 'correct';
+            const isWrong = gameState.lastFeedback === 'wrong';
+
+            return (
+                <div className="w-full max-w-2xl mx-auto flex flex-col items-center gap-6">
+                    {/* Header */}
+                    <div className="w-full flex justify-between items-center bg-[#1a1a1a] p-4 rounded-2xl border border-[#333] shadow-lg">
+                        <button onClick={() => setGameState(prev => ({ ...prev, isPlaying: false }))} className="text-gray-500 hover:text-white text-sm font-bold">
+                            ❌ QUIT
+                        </button>
+                        <div className="flex flex-col items-center">
+                            <span className="text-xs text-cyan-400 tracking-widest uppercase">{q.type.replace(/_/g, ' ')}</span>
+                            <div className="flex gap-1 h-4">
+                                {Array.from({length: Math.min(gameState.streak, 5)}).map((_, i) => (
+                                    <span key={i} className="text-yellow-400 text-xs">🔥</span>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="text-2xl font-black text-[#ffeb3b]">{gameState.score}</div>
+                    </div>
+
+                    {/* Stage */}
+                    <div className="relative w-full bg-[#181818] p-8 rounded-3xl border-2 border-[#333] flex flex-col items-center gap-6 shadow-2xl">
+                         <div className="absolute top-4 right-4 text-xs text-gray-600 font-mono border border-gray-800 px-2 py-1 rounded">
+                             {q.speakLang === 'en-US' ? 'US' : 'RU'}
+                         </div>
+                        <button 
+                            onClick={() => speakText(q.textToSpeak, q.speakLang)}
+                            className={`
+                                w-32 h-32 rounded-full flex items-center justify-center text-6xl shadow-[0_0_30px_rgba(255,64,129,0.2)]
+                                transition-all duration-200 hover:scale-105 active:scale-95
+                                ${isSpeaking ? 'bg-[#f50057] animate-pulse-ring' : 'bg-[#ff4081] hover:bg-[#f50057]'}
+                            `}
+                        >
+                            🔊
+                        </button>
+                        <div className="text-center">
+                            <p className="text-gray-400 text-sm mb-2 uppercase tracking-widest">TASK</p>
+                            <p className="text-lg font-medium text-gray-200">{q.instruction}</p>
+                        </div>
+                    </div>
+
+                    {/* Content */}
+                    {q.interactionType === 'order' ? (
+                        <div className="w-full flex flex-col gap-6">
+                            {/* Staging Area */}
+                            <div className={`
+                                min-h-[80px] w-full bg-[#111] rounded-2xl border-2 border-dashed 
+                                ${isWrong ? 'border-red-500 animate-shake' : isCorrect ? 'border-green-500' : 'border-[#333]'}
+                                flex flex-wrap items-center justify-center p-4 gap-2 transition-colors duration-300
+                            `}>
+                                {builtIndices.length === 0 && !gameState.lastFeedback && (
+                                    <span className="text-gray-600 text-sm">Tap words to build</span>
+                                )}
+                                {builtIndices.map((origIdx, i) => (
+                                    <span key={i} className="animate-fade-in px-4 py-2 bg-[#252525] rounded-lg text-white font-bold border border-[#444]">
+                                        {q.options[origIdx]}
+                                    </span>
+                                ))}
+                            </div>
+                            {/* Pool */}
+                            <div className="flex flex-wrap gap-3 justify-center">
+                                {q.options.map((word, idx) => {
+                                    const used = builtIndices.includes(idx);
+                                    return (
+                                        <button key={idx} onClick={() => handleBuilder(idx)} disabled={used || isCorrect}
+                                            className={`
+                                                px-5 py-3 rounded-xl font-bold text-lg transition-all duration-200
+                                                ${used ? 'opacity-20 scale-95 bg-gray-900 cursor-default' : 'bg-[#252525] text-white border-2 border-[#444] hover:border-[#ffeb3b] hover:bg-[#333] active:scale-95'}
+                                            `}
+                                        >
+                                            {word}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+                            {q.options.map((opt, idx) => (
+                                <Button key={idx} 
+                                    onClick={() => handleAnswer(opt)}
+                                    disabled={!!gameState.lastFeedback}
+                                    variant={isCorrect && opt === q.correctAnswer ? 'success' : isWrong && opt !== q.correctAnswer ? 'secondary' : 'primary'}
+                                    className={opt.length < 4 && !opt.match(/[a-zA-Z]/) ? 'text-5xl' : 'text-xl'}
+                                >
+                                    {opt}
+                                </Button>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Feedback */}
+                    <div className="h-16 flex items-center justify-center w-full">
+                        {isCorrect && (
+                            <div className="animate-bounce text-green-400 text-3xl font-black flex items-center gap-2">
+                                EXCELLENT! {q.feedbackEmoji || '✅'}
+                            </div>
+                        )}
+                        {isWrong && (
+                            <div className="animate-shake text-red-500 text-3xl font-black flex items-center gap-2">
+                                TRY AGAIN! ❌
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        return (
+            <div className="min-h-screen p-4 md:p-8 flex items-center justify-center">
+                {gameState.isPlaying ? renderGame() : renderMenu()}
+            </div>
+        );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+</script>
+</body>
+</html>
